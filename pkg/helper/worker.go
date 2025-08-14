@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/teachain/deepseek/log"
 	"sync/atomic"
+	"time"
 )
 
 // Worker Worker结构体
@@ -40,10 +41,18 @@ func (w *Worker) Start(workerPool *Dispatcher) {
 				workerPool.workerQueue <- w
 				select {
 				case job := <-w.jobQueue:
-					err := job.Execute()
-					if err != nil {
-						log.Error("job execution failed: ", "error", err.Error())
+				loop:
+					for i := 0; i < 5; i++ {
+						err := job.Execute()
+						if err != nil {
+							log.Error("job execution failed: ", "error", err.Error())
+							time.Sleep(10 * time.Millisecond)
+							continue loop
+						} else {
+							break loop
+						}
 					}
+
 				// 终止当前worker
 				case <-w.stop:
 					return

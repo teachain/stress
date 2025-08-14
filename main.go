@@ -11,12 +11,13 @@ import (
 )
 
 var (
-	builderSize *int    = flag.Int("builderSize", 20, "Number of builders")
-	workerSize  *int    = flag.Int("WorkerSize", runtime.NumCPU(), "Number of Workers")
-	queueSize   *int    = flag.Int("queueSize", 10000, "Number of queue")
-	endpoint    *string = flag.String("endpoint", "ws://192.168.4.33:7546", "Number of builders")
-	dataSize    *int    = flag.Int("dataSize", 5*1024, "data size")
-	logLevel    *int    = flag.Int("logLevel", 5, "log level :1-error  2-warning 3-info 4-debug 5-trace")
+	builderSize    *int    = flag.Int("builderSize", 10, "Number of builders")
+	workerSize     *int    = flag.Int("WorkerSize", runtime.NumCPU(), "Number of Workers")
+	queueSize      *int    = flag.Int("queueSize", 10000, "Number of queue")
+	endpoint       *string = flag.String("endpoint", "ws://192.168.4.32:29546", "endpoint")
+	dataSize       *int    = flag.Int("dataSize", 5*1024, "data size")
+	logLevel       *int    = flag.Int("logLevel", 5, "log level :1-error  2-warning 3-info 4-debug 5-trace")
+	realWorkerSize *int    = flag.Int("realWorkerSize", 20, "realWorkerSize")
 )
 
 func main() {
@@ -29,12 +30,13 @@ func main() {
 		protocol = "http"
 	}
 	config := internal.Config{
-		BuilderSize: *builderSize,
-		WorkerSize:  *workerSize,
-		QueueSize:   *queueSize,
-		Protocol:    protocol,
-		Endpoint:    *endpoint,
-		DataSize:    *dataSize,
+		BuilderSize:    *builderSize,
+		WorkerSize:     *workerSize,
+		QueueSize:      *queueSize,
+		Protocol:       protocol,
+		Endpoint:       *endpoint,
+		DataSize:       *dataSize,
+		RealWorkerSize: *realWorkerSize,
 	}
 	manager, err := internal.NewManager(config)
 	if err != nil {

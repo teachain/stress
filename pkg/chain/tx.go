@@ -6,37 +6,51 @@ import (
 	"crypto/ecdsa"
 	"crypto/rand"
 	"math/big"
+	"time"
 
-	"github.com/simplechain-org/client"
-	"github.com/simplechain-org/client/common"
-	"github.com/simplechain-org/client/core/types"
-	"github.com/simplechain-org/client/crypto"
+	"github.com/ethereum/go-ethereum"
+	"github.com/ethereum/go-ethereum/common"
+	"github.com/ethereum/go-ethereum/core/types"
+	"github.com/ethereum/go-ethereum/crypto"
 )
 
 type Client interface {
 	Close()
 	ChainID(ctx context.Context) (*big.Int, error)
 	PendingNonceAt(ctx context.Context, address common.Address) (uint64, error)
-	EstimateGas(ctx context.Context, msg client.CallMsg) (uint64, error)
+	EstimateGas(ctx context.Context, msg ethereum.CallMsg) (uint64, error)
 	SendTransaction(ctx context.Context, tx *types.Transaction) error
 	TransactionReceipt(ctx context.Context, txHash common.Hash) (*types.Receipt, error)
+	SuggestGasPrice(ctx context.Context) (*big.Int, error)
 }
 
 func BuildTx(chainClient Client, privateKey *ecdsa.PrivateKey, chainID *big.Int, nonce uint64, to common.Address, data []byte) (*types.Transaction, error) {
-	accountAddress := GetAddress(privateKey)
-	msg := client.CallMsg{From: accountAddress, To: &to, Value: big.NewInt(0), Data: data}
-	gasLimit, err := chainClient.EstimateGas(context.TODO(), msg)
+	//accountAddress := GetAddress(privateKey)
+	//msg := client.CallMsg{From: accountAddress, To: &to, Value: big.NewInt(0), Data: data}
+	//gasLimit, err := chainClient.EstimateGas(context.TODO(), msg)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	gasPrice, err := chainClient.SuggestGasPrice(ctx)
+	var gasLimit uint64 = 21000
 	if err != nil {
 		return nil, err
 	}
 	tx := types.NewTransaction(nonce,
 		to,
-		big.NewInt(0), //amount=0
+		big.NewInt(1), //amount=0
 		gasLimit,
-		big.NewInt(0), //gasPrice=0
+		gasPrice,
 		data,
 	)
-	return types.SignTx(tx, types.NewLondonSigner(chainID), privateKey)
+	tx = types.NewTx(&types.LegacyTx{
+		Nonce:    nonce,
+		GasPrice: gasPrice,
+		Gas:      gasLimit,
+		To:       &to,
+		Value:    big.NewInt(1),
+		Data:     nil,
+	})
+	return types.SignTx(tx, types.NewEIP155Signer(chainID), privateKey)
 }
 
 // GetAddress 获取私钥对应的账户地址
